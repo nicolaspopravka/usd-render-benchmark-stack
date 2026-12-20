@@ -30,6 +30,12 @@ docker run --rm --platform linux/amd64 \
       echo system-driver > driver-selection.txt
     fi
     rpm -qa | sort | grep -E "^(mesa|llvm|libglvnd)" > packages-after.txt
+    llvm_dir=/usr/lib64/llvm22/lib64
+    test "$llvm_dir/libLLVM.so.22.1" -ef /usr/lib64/libLLVM.so.22.1
+    export LD_LIBRARY_PATH="$llvm_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
+    rpm -qf /usr/lib64/libLLVM.so.22.1
+    readlink -f "$llvm_dir/libLLVM.so.22.1"
     for f in /usr/local/lib/dri/swrast_dri.so /usr/lib64/dri/swrast_dri.so /usr/lib/dri/swrast_dri.so /usr/local/lib/libOSMesa.so.8 /usr/lib64/libOSMesa.so.8; do
       if [ -e "$f" ]; then
         echo "FILE $f"; readlink -f "$f"; ls -l "$f"
@@ -40,7 +46,7 @@ docker run --rm --platform linux/amd64 \
     set +e
     LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a bash render_script.sh
     ordinary=$?
-    python3 generate_render_summary.py --system-specs "CY2027 clang22.4 EL9.9 software demo"
+    python3 generate_render_summary.py --system-specs "CY2027 clang22.4 EL9.9 distro LLVM 22 diagnostic"
     mv logs ordinary-logs
     mv renderers ordinary-renderers
     mkdir loader
