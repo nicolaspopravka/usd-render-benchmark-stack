@@ -6,7 +6,7 @@ image=$(sed -n 's/^Runnable: //p' results/build.log | tail -1)
 out="$PWD/results/cy2027"
 mkdir -p "$out"
 docker inspect --format '{{.Id}} {{json .RepoDigests}} {{json .Config.Labels}}' "$image" > "$out/image.txt"
-git clone --depth 1 --branch demo/run1 --single-branch https://github.com/nicolaspopravka/usd-render-benchmark.git demo
+git clone --filter=blob:none --no-checkout --branch demo/run1 --single-branch https://github.com/nicolaspopravka/usd-render-benchmark.git demo
 run="$PWD/demo"
 git -C "$run" checkout b7fb867ca850da5e89c409475cd681da685cc5a7
 git -C "$run" submodule update --init assets
@@ -20,6 +20,7 @@ docker run --rm --platform linux/amd64 \
   --env REZ_PACKAGES_PATH=/benchmark/packages \
   --workdir /benchmark --entrypoint bash "$image" -c '
     set -e
+    cat /etc/os-release > os-release.txt
     rpm -qa | sort | grep -E "^(mesa|llvm|libglvnd)" > packages-before.txt
     if [ -r /usr/local/lib/dri/swrast_dri.so ]; then
       export LIBGL_DRIVERS_PATH=/usr/local/lib/dri
@@ -36,19 +37,30 @@ docker run --rm --platform linux/amd64 \
         ldd "$f" || true
       fi
     done > driver-libraries.txt 2>&1
+    set +e
     LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a bash render_script.sh
-    python3 generate_render_summary.py --system-specs "CY2027 software demo"
+    ordinary=$?
+    python3 generate_render_summary.py --system-specs "CY2027 clang22.4 EL9.9 software demo"
+    mv logs ordinary-logs
+    mv renderers ordinary-renderers
+    mkdir loader
+    LIBGL_ALWAYS_SOFTWARE=1 LD_DEBUG=libs,files LD_DEBUG_OUTPUT=/benchmark/loader/ld xvfb-run -a bash render_script.sh > loader-trace.log 2>&1
+    traced=$?
+    echo "ordinary=$ordinary traced=$traced"
+    set -e
+    test "$ordinary" = 0 && test "$traced" = 0 || exit 1
+    test -s ordinary-renderers/GL/Teapot.jpg
     test -s renderers/GL/Teapot.jpg
-    if grep -q "ERROR: usdrecord returned non-zero exit status" logs/GL_Teapot.log; then exit 1; fi
-    cp -a logs ordinary-logs
-    LIBGL_ALWAYS_SOFTWARE=1 LD_DEBUG=libs xvfb-run -a bash render_script.sh > loader-trace.log 2>&1
-    grep "calling init:" loader-trace.log > initialized-libraries.log
-    if grep -q "ERROR: usdrecord returned non-zero exit status" logs/GL_Teapot.log; then exit 1; fi
+    for log in ordinary-logs/GL_Teapot.log logs/GL_Teapot.log; do
+      test -s "$log"
+      if grep -q "ERROR: usdrecord returned non-zero exit status" "$log"; then exit 1; fi
+    done
+    grep -l libgallium loader/ld.*
   ' 2>&1 | tee "$out/container.log"
 status=${PIPESTATUS[0]}
 set -e
 printf 'container=%s\n' "$status" > "$out/status.txt"
-for item in logs ordinary-logs renderers render_summary.md packages-before.txt packages-after.txt driver-selection.txt driver-libraries.txt initialized-libraries.log; do
+for item in logs ordinary-logs renderers render_summary.md packages-before.txt packages-after.txt driver-selection.txt driver-libraries.txt loader loader-trace.log os-release.txt ordinary-renderers; do
   if [[ -e "$run/$item" ]]; then sudo cp -a "$run/$item" "$out/"; fi
 done
 exit "$status"
