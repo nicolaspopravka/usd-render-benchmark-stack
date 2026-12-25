@@ -51,17 +51,17 @@ fi
 valid() {
     [[ $(cat "$1.exit") == 0 && $(cat "$1.stats.exit") == 0 ]]
 }
-mode=()
+subdivision=(xvfb-run -a usdrecord)
 if ! valid minimal; then
     valid minimal-cpu || exit 1
-    mode=(--disableGpu)
+    subdivision+=(--disableGpu)
     record+=("--disableGpu")
 fi
 if command -v hd_render >/dev/null; then
     render refine-zero hd_render -in /tests/subdivision.usd -refine-level 0 -size 640 480 -out
 else
     echo "hd_render absent. Separate low-complexity usdrecord diagnostic."
-    render subdivision-low xvfb-run -a usdrecord "${mode[@]}" --renderer "Moonray (debug)" --complexity low --imageWidth 640 /tests/subdivision.usd
+    render subdivision-low "${subdivision[@]}" --renderer "Moonray (debug)" --complexity low --imageWidth 640 /tests/subdivision.usd
 fi
 scene=/assets/full_assets/McUsd
 render untiled "${record[@]}" --camera /McUsd/Camera "$scene/McUsd.usda"
