@@ -51,18 +51,14 @@ fi
 valid() {
     [[ $(cat "$1.exit") == 0 && $(cat "$1.stats.exit") == 0 ]]
 }
-subdivision=(xvfb-run -a usdrecord)
-if ! valid minimal; then
-    valid minimal-cpu || exit 1
-    subdivision+=(--disableGpu)
-    record+=("--disableGpu")
-fi
+# Keep the default minimal render as a control. Match the fixture commands
+# across years even when the runner supports GLX.
+valid minimal-cpu || exit 1
+record+=(--disableGpu)
 if command -v hd_render >/dev/null; then
     render refine-zero hd_render -in /tests/subdivision.usd -refine-level 0 -size 640 480 -out
-else
-    echo "hd_render absent. Separate low-complexity usdrecord diagnostic."
-    render subdivision-low "${subdivision[@]}" --renderer "Moonray (debug)" --complexity low --imageWidth 640 /tests/subdivision.usd
 fi
+render subdivision-low xvfb-run -a usdrecord --disableGpu --renderer "Moonray (debug)" --complexity low --imageWidth 640 /tests/subdivision.usd
 scene=/assets/full_assets/McUsd
 render untiled "${record[@]}" --camera /McUsd/Camera "$scene/McUsd.usda"
 run convert python3 /tests/tile.py "$scene"
