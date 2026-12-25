@@ -49,7 +49,9 @@ if [[ "$MOONRAY_TAG" == v2026.51.0 ]]; then
             echo "Missing $api/$header.h"; exit 1;
         }
     done
-    CXX_ARGS+=(-DCMAKE_FIND_PACKAGE_TARGETS_GLOBAL=ON -DMOONRAY_USE_OPTIX=OFF)
+    CXX_ARGS+=("-DCMAKE_MODULE_PATH=${ASWF_INSTALL_PREFIX}/aswf/build-support/moonray51"
+               "-DMOONRAY_FIND_DIR=$MOONRAY_SRC/cmake_modules/cmake"
+               -DCMAKE_FIND_PACKAGE_TARGETS_GLOBAL=ON -DMOONRAY_USE_OPTIX=OFF)
 fi
 cmake -S "${MOONRAY_SRC}" -B "${MOONRAY_BUILD}" \
     ${CXX_ARGS[@]+"${CXX_ARGS[@]}"} \
