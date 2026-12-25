@@ -5,7 +5,7 @@ on:
       profile:
         description: Qualification year
         type: choice
-        options: ['2025', '2026', '2027']
+        options: ['2025', '2026', '2027', '2026-sdr10', '2027-hd28']
         default: '2025'
 permissions:
   contents: read

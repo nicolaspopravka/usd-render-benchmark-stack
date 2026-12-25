@@ -1,0 +1,16 @@
+{
+  "year": 2026,
+  "base_image": "aswf/ci-moonray:2026.7@sha256:d2259ef70f44030d450a2edc9f9ae6eee3a54929e38f448bc12fcf6f072a0b95",
+  "cxx_conformance": true,
+  "repairs": [
+    "git-lfs",
+    "pythonpath",
+    "usd-cmake"
+  ],
+  "delegates": {
+    "moonray": {
+      "MOONRAY_TAG": "v2026.51.0",
+      "MOONRAY_CANDIDATE": "sdr10"
+    }
+  }
+}

@@ -2,6 +2,7 @@
 ARG MOONRAY_REPO_URL=https://github.com/OpenMoonRay/openmoonray.git
 COPY build_moonray.sh /usr/local/aswf/build_moonray.sh
 ARG MOONRAY_TAG
+ARG MOONRAY_CANDIDATE=release
 COPY qualification/pins.txt /tmp/pins.txt
 RUN if [ -z "$MOONRAY_TAG" ]; then export MOONRAY_TAG="openmoonray-${ASWF_MOONRAY_VERSION}"; fi && \
     bash /usr/local/aswf/build-support/run-build.sh /usr/local/aswf/build_moonray.sh && \

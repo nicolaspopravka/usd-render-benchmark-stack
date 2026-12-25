@@ -34,6 +34,27 @@ if [[ "$MOONRAY_TAG" == v2026.51.0 ]]; then
     test "$(git -C "$MOONRAY_SRC" rev-parse HEAD)" = b123489eb9ab6c95d8cd9f67526d1a24c94b2a9b
     git -C "$MOONRAY_SRC" submodule status --recursive | tee /tmp/status
     awk '{print $1,$2}' /tmp/status | diff -u /tmp/pins.txt -
+    # Verify the full release first, then replace exactly one leaf dependency.
+    case "${MOONRAY_CANDIDATE:-release}" in
+        release) ;;
+        sdr10)
+            module=moonray_sdr_plugins
+            revision=a8dcdb51456b4f066b9e11ac090547d36f520d4b
+            ref=$revision ;;
+        hd28)
+            module=hdMoonray
+            revision=3209c2403258289be2391d64f90e6763c2f9fe84
+            ref=refs/pull/28/head ;;
+        *) echo "Unknown MoonRay candidate" >&2; exit 1 ;;
+    esac
+    if [[ ${MOONRAY_CANDIDATE:-release} != release ]]; then
+        dependency="$MOONRAY_SRC/moonray/hydra/$module"
+        git -C "$dependency" fetch --no-tags origin "$ref"
+        test "$(git -C "$dependency" rev-parse FETCH_HEAD)" = "$revision"
+        git -C "$dependency" checkout --detach "$revision"
+        echo "Diagnostic candidate $MOONRAY_CANDIDATE: $module $revision"
+        git -C "$MOONRAY_SRC" submodule status --recursive
+    fi
     g++ --version
     cmake --version
     echo "C++ $VFX_CXX_STANDARD"
