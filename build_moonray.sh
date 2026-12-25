@@ -29,6 +29,28 @@ if [ -n "${VFX_CXX_STANDARD:-}" ]; then
               -DCMAKE_CXX_STANDARD_REQUIRED=ON)
 fi
 
+# Release qualification preflight
+if [[ "$MOONRAY_TAG" == v2026.51.0 ]]; then
+    test "$(git -C "$MOONRAY_SRC" rev-parse HEAD)" = b123489eb9ab6c95d8cd9f67526d1a24c94b2a9b
+    git -C "$MOONRAY_SRC" submodule status --recursive | tee /tmp/status
+    awk '{print $1,$2}' /tmp/status | diff -u /tmp/pins.txt -
+    g++ --version
+    cmake --version
+    echo "C++ $VFX_CXX_STANDARD"
+    rpm -qa | sort
+    version=$(awk '/^#define PXR_VERSION / {print $3}' /usr/local/include/pxr/pxr.h)
+    echo "PXR_VERSION=$version"
+    (( version >= 2505 ))
+    api=ndr
+    if (( version >= 2603 )); then api=sdr; fi
+    grep -nE '2603|2605' "$MOONRAY_SRC"/moonray/hydra/moonray_sdr_plugins/{UsdShaderApi.h,CMakeLists.txt,moonrayShaderDiscovery/discoveryPlugin.h}
+    for header in discoveryPlugin parserPlugin debugCodes; do
+        test -s "/usr/local/include/pxr/usd/$api/$header.h" || {
+            echo "Missing $api/$header.h"; exit 1;
+        }
+    done
+    CXX_ARGS+=(-DCMAKE_FIND_PACKAGE_TARGETS_GLOBAL=ON -DMOONRAY_USE_OPTIX=OFF)
+fi
 cmake -S "${MOONRAY_SRC}" -B "${MOONRAY_BUILD}" \
     ${CXX_ARGS[@]+"${CXX_ARGS[@]}"} \
     -DCMAKE_PREFIX_PATH="${ASWF_INSTALL_PREFIX}" \
