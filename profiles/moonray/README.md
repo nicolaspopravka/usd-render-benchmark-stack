@@ -25,12 +25,22 @@ and build a profile without publishing images.
 
 The second command prints the local runnable image name. Mount the
 benchmark checkout as the working directory. For a run branch, use a
-Rez package that exposes the installed environment. The minimal package
-under tools/moonray/packages demonstrates this. Use `rez env moonray_stack`.
-A package named `moonray` sets REZ_MOONRAY_VERSION and causes hdMoonray
-to request a separate Rez worker environment in this image. Check that usdrecord
-resolves to the stock executable. An existing Storm package can alias it
-to an EGL wrapper.
+Rez package that exposes the installed environment. For the companion profiles, point
+`REZ_PACKAGES_PATH` at `tools/moonray/packages` and select the matching
+year, for example `rez env aswf==2025 -- usdrecord --help`. The packages
+describe the image contents and leave the stock executable on PATH.
+
+The [release Rez recipe](https://github.com/OpenMoonRay/openmoonray/blob/v2026.51.0/package.py)
+declares base version 3.6 and delegates the suffix to DreamWorks tooling.
+These profiles use `openmoonray==3.6` and pin the public source separately.
+The CY2025 benchmark's 3.6.0.1 tag identifies a different commit.
+
+Each year selects its ASWF OpenUSD version and the same component packages
+through OpenMoonRay. MoonRay 18.4 and mcrt_computation 16.4 are unchanged
+from the CY2025 benchmark. arras4_core increases from 4.10.3 to 4.10.4.
+Together the three version variables let local Arras workers reuse the
+resolved environment. The MoonRay package keeps REZ_MOONRAY_ROOT at
+/usr/local because the binaries live in the image.
 
 ## Qualification
 

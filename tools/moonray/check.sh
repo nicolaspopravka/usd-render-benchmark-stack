@@ -2,6 +2,7 @@
 # Run in the runnable companion image. Collect independent evidence per scene.
 set -euo pipefail
 cd /out
+package="aswf==${YEAR:?annual profile year required}"
 export REZ_PACKAGES_PATH=/tests/packages
 export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5
 mkdir -p logs renderers/Moonray
@@ -15,8 +16,8 @@ mkdir -p logs renderers/Moonray
         fi
     done
     rez --version
-    rez env moonray_stack -- python3 /tests/check_environment.py
-    rez env moonray_stack -- python3 /tests/discovery.py
+    rez env "$package" -- python3 /tests/check_environment.py
+    rez env "$package" -- python3 /tests/discovery.py
     find "$MOONRAY_CLASS_PATH" -name '*.json' -size +0c | wc -l
 } 2>&1 | tee system.txt
 failed=0
@@ -24,7 +25,7 @@ render() {
     local name=$1 camera=$2 scene=$3 mode=$4 status=0 limit=1200
     if [[ $scene == /tests/minimal.usda ]]; then limit=180; fi
     local log="logs/Moonray_$name.log" image="renderers/Moonray/$name.exr"
-    local -a cmd=(rez env moonray_stack -- usdrecord --renderer Moonray --camera "$camera" --purposes render --imageWidth 512)
+    local -a cmd=(rez env "$package" -- usdrecord --renderer Moonray --camera "$camera" --purposes render --imageWidth 512)
     if [[ $mode == cpu ]]; then cmd+=(--disableGpu); fi
     cmd+=("$scene" "$image")
     printf 'Running: ' > "$log"
