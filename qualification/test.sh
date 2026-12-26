@@ -36,12 +36,14 @@ setup() {
 run setup setup
 run modules find /usr/local -iname '*moonrayshader*'
 run shaders bash -ec 'find "$MOONRAY_CLASS_PATH" -name "*.json" -size +0c > shader-files.txt; wc -l shader-files.txt; test -s shader-files.txt'
-run glx xvfb-run -a python3 /tests/glx.py
+if [[ -z ${TILES_SHA:-} ]]; then run glx xvfb-run -a python3 /tests/glx.py; fi
 run help usdrecord --help
 run discovery python3 /tests/discovery.py
 run libraries bash -ec 'lib=$(find /usr/local -name libhydramoonray.so -print -quit); test -n "$lib"; ldd "$lib" >libraries.txt; ! grep "not found" libraries.txt'
 record=(xvfb-run -a usdrecord --renderer Moonray --imageWidth 256)
-render minimal "${record[@]}" --camera /World/Camera /tests/minimal.usda
+if [[ -z ${TILES_SHA:-} ]]; then
+    render minimal "${record[@]}" --camera /World/Camera /tests/minimal.usda
+fi
 if grep -q -- --disableGpu help.log; then
     render minimal-cpu "${record[@]}" --disableGpu --camera /World/Camera /tests/minimal.usda
 else
@@ -55,6 +57,7 @@ valid() {
 # across years even when the runner supports GLX.
 valid minimal-cpu || exit 1
 record+=(--disableGpu)
+if [[ -n ${TILES_SHA:-} ]]; then source /tests/control.sh; fi
 if command -v hd_render >/dev/null; then
     render refine-zero hd_render -in /tests/subdivision.usd -refine-level 0 -size 640 480 -out
 fi

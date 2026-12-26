@@ -3,17 +3,57 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: Qualification year
+        description: Qualification profile
         type: choice
-        options: ['2025', '2026', '2027', '2026-sdr10', '2027-hd28']
+        options: ['2025', '2026', '2027', '2026-sdr10', '2027-hd28', 'shared-mcusd']
         default: '2025'
 permissions:
   contents: read
 jobs:
+  textures:
+    if: inputs.profile == 'shared-mcusd'
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.generate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: usd-wg/assets
+          ref: 907d5f17bbe933fc14441a3f3ab69a5bd8abe32a
+          path: assets
+          sparse-checkout: full_assets/McUsd
+          lfs: false
+          persist-credentials: false
+      - name: Fetch McUsd texture payloads only
+        run: git -C assets lfs pull --include="full_assets/McUsd/**"
+      - id: generate
+        shell: bash
+        run: |
+          mkdir shared
+          base=$(jq -r .base_image qualification/2025.json)
+          docker run --rm -v "$PWD/qualification:/tests:ro" -v "$PWD/assets:/assets:ro" \
+            -v "$PWD/shared:/out" --entrypoint bash "$base" /tests/shared.sh
+          echo "sha=$(sha256sum shared/tiles.tar | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-mcusd
+          path: shared/tiles.tar
+          retention-days: 1
   qualify:
+    needs: textures
+    if: ${{ !cancelled() && (needs.textures.result == 'success' || inputs.profile != 'shared-mcusd') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ inputs.profile == 'shared-mcusd' && fromJSON('["2025","2026-sdr10","2027-hd28"]') || fromJSON(format('["{0}"]', inputs.profile)) }}
     runs-on: ubuntu-24.04
     env:
-      YEAR: ${{ inputs.profile }}
+      REQUESTED_PROFILE: ${{ inputs.profile }}
+      YEAR: ${{ matrix.profile }}
+      TILES_SHA: ${{ needs.textures.outputs.sha }}
       BUILDKIT_PROGRESS: plain
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +69,7 @@ jobs:
           image=$(sed -n 's/^Runnable: //p' evidence/build.log | tail -1)
           docker image inspect "$image" --format '{{.Id}}' > evidence/image.id
       - uses: actions/checkout@v4
+        if: inputs.profile != 'shared-mcusd'
         with:
           repository: OpenMoonRay/hdMoonray
           ref: 986121dbb8817237c02a254d0c4470b5eb820f9e
@@ -36,11 +77,12 @@ jobs:
           sparse-checkout: testSuite/geometry/subdivision
           persist-credentials: false
       - name: Validate original fixture
+        if: inputs.profile != 'shared-mcusd'
         run: |
           cp august/testSuite/geometry/subdivision/subdivision.usd qualification/
           test "$(git hash-object qualification/subdivision.usd)" = 3fa686137832dcd2d8383aa6eee3e38ee250b458
       - uses: actions/checkout@v4
-        continue-on-error: true
+        continue-on-error: ${{ inputs.profile != 'shared-mcusd' }}
         with:
           repository: usd-wg/assets
           ref: 907d5f17bbe933fc14441a3f3ab69a5bd8abe32a
@@ -49,16 +91,26 @@ jobs:
           lfs: false
           persist-credentials: false
       - name: Fetch McUsd texture payloads only
-        continue-on-error: true
+        continue-on-error: ${{ inputs.profile != 'shared-mcusd' }}
         run: git -C assets lfs pull --include="full_assets/McUsd/**"
+      - uses: actions/download-artifact@v4
+        if: inputs.profile == 'shared-mcusd'
+        with:
+          name: shared-mcusd
+          path: shared
       - name: Smoke and regression tests
         shell: bash
         run: |
-          docker run --rm -v "$PWD/qualification:/tests:ro" -v "$PWD/assets:/assets:ro" \
+          if [[ "$REQUESTED_PROFILE" == shared-mcusd ]]; then
+            test -s shared/tiles.tar
+            test -n "$TILES_SHA"
+          fi
+          docker run --rm -e TILES_SHA -v "$PWD/shared:/shared:ro" \
+            -v "$PWD/qualification:/tests:ro" -v "$PWD/assets:/assets:ro" \
             -v "$PWD/evidence:/out" "$(cat evidence/image.id)" bash /tests/test.sh 2>&1 | tee evidence/runtime.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: moonray51-${{ inputs.profile }}-${{ github.run_attempt }}
+          name: moonray51-${{ matrix.profile }}-${{ github.run_attempt }}
           path: evidence/
           if-no-files-found: error
