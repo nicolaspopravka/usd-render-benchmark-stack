@@ -60,8 +60,8 @@ reference for the commands below.
 ## Build framework
 
 [Profiles](profiles/) select the pinned ASWF base, repairs and delegates.
-OpenUSD and MoonRay versions come from the base; Cycles versions and options
-come from the profile. The [composer](tools/build.py) builds the selected stack
+OpenUSD comes from the base. MoonRay follows the base unless the profile
+sets `MOONRAY_TAG`. Cycles versions and options come from the profile. The [composer](tools/build.py) builds the selected stack
 and its runnable overlay. The implementation is in [repairs](repairs/),
 [delegates](delegates/) and [build support](build-support/).
 
@@ -71,14 +71,11 @@ and its runnable overlay. The implementation is in [repairs](repairs/),
 | [CY2024](profiles/cy2024.json) | `ci-moonray:2024.11` | v4.3.0 | ON / ON |
 | [CY2025](profiles/cy2025.json) | `ci-moonray:2025.10` | v4.5.0 | ON / ON |
 
-The [CY2026](profiles/cy2026.json) and [CY2027](profiles/cy2027.json) profiles
-use released `ci-vfxall:2026-clang20.8` and `ci-vfxall:2027-clang22.3` bases
-with their supplied Storm delegates. They build no additional delegates.
-CY2026 selects the Python lookup repair; CY2027 needs no repair.
-
-The October 27 bases supply the native CMake packages used by these profiles;
-the previous `usd-cmake` repair is no longer selected. The remaining additions
-provide runtime lookup, build prerequisites and renderer selection.
+[CY2026](profiles/cy2026.json) and [CY2027](profiles/cy2027.json) select
+`ci-moonray:2026.8` and `ci-moonray:2027.3` respectively. Both use the
+[OpenMoonRay fork](https://github.com/nicolaspopravka/openmoonray) at
+`v2026.51.0-usd26`, which combines the OpenUSD 26 shader discovery and
+renderer API updates with CMake alias and installation fixes.
 
 ### Repairs
 
