@@ -4,17 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: Profile JSON path
+        description: Profile JSON path to publish, or annual-moonray for local-only checks
         required: true
         default: profiles/cy2025.json
         type: string
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
+    if: inputs.profile != 'annual-moonray'
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -27,3 +30,50 @@ jobs:
         env:
           PROFILE: ${{ inputs.profile }}
         run: python3 tools/build.py "$PROFILE" --push
+
+  annual-moonray:
+    if: inputs.profile == 'annual-moonray'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2025, 2026, 2027]
+    env:
+      YEAR: ${{ matrix.year }}
+      BUILDKIT_PROGRESS: plain
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build companion profile locally
+        shell: bash
+        run: |
+          mkdir evidence
+          profile="profiles/moonray/cy$YEAR.json"
+          cp "$profile" build-support/moonray51/pins.txt evidence/
+          python3 -B tools/moonray/verify.py
+          python3 tools/build.py "$profile" 2>&1 | tee evidence/build.log
+          image=$(sed -n 's/^Runnable: //p' evidence/build.log | tail -1)
+          docker image inspect "$image" --format '{{.Id}}' > evidence/image.id
+      - uses: actions/checkout@v4
+        with:
+          repository: usd-wg/assets
+          ref: 907d5f17bbe933fc14441a3f3ab69a5bd8abe32a
+          path: assets
+          sparse-checkout: |
+            full_assets/McUsd
+            full_assets/OpenChessSet
+          persist-credentials: false
+      - name: Check stock usdrecord through Rez
+        shell: bash
+        run: |
+          git -C assets lfs pull --include="full_assets/McUsd/**,full_assets/OpenChessSet/**"
+          git -C assets rev-parse HEAD > evidence/assets.txt
+          docker run --rm -v "$PWD/tools/moonray:/tests:ro" -v "$PWD/assets:/assets:ro" \
+            -v "$PWD/evidence:/out" "$(cat evidence/image.id)" bash /tests/check.sh 2>&1 | tee evidence/runtime.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moonray-annual-${{ matrix.year }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error

@@ -29,6 +29,51 @@ if [ -n "${VFX_CXX_STANDARD:-}" ]; then
               -DCMAKE_CXX_STANDARD_REQUIRED=ON)
 fi
 
+# Release qualification preflight
+if [[ "$MOONRAY_TAG" == v2026.51.0 ]]; then
+    test "$(git -C "$MOONRAY_SRC" rev-parse HEAD)" = b123489eb9ab6c95d8cd9f67526d1a24c94b2a9b
+    git -C "$MOONRAY_SRC" submodule status --recursive | tee /tmp/status
+    awk '{print $1,$2}' /tmp/status | diff -u "${ASWF_INSTALL_PREFIX}/aswf/build-support/moonray51/pins.txt" -
+    # Verify the full release first, then replace exactly one leaf dependency.
+    case "${MOONRAY_CANDIDATE:-release}" in
+        release) ;;
+        sdr10)
+            module=moonray_sdr_plugins
+            revision=a8dcdb51456b4f066b9e11ac090547d36f520d4b
+            ref=$revision ;;
+        hd28)
+            module=hdMoonray
+            revision=3209c2403258289be2391d64f90e6763c2f9fe84
+            ref=refs/pull/28/head ;;
+        *) echo "Unknown MoonRay candidate" >&2; exit 1 ;;
+    esac
+    if [[ ${MOONRAY_CANDIDATE:-release} != release ]]; then
+        dependency="$MOONRAY_SRC/moonray/hydra/$module"
+        git -C "$dependency" fetch --no-tags origin "$ref"
+        test "$(git -C "$dependency" rev-parse FETCH_HEAD)" = "$revision"
+        git -C "$dependency" checkout --detach "$revision"
+        echo "MoonRay candidate $MOONRAY_CANDIDATE: $module $revision"
+        git -C "$MOONRAY_SRC" submodule status --recursive
+    fi
+    g++ --version
+    cmake --version
+    echo "C++ $VFX_CXX_STANDARD"
+    rpm -qa | sort
+    version=$(awk '/^#define PXR_VERSION / {print $3}' /usr/local/include/pxr/pxr.h)
+    echo "PXR_VERSION=$version"
+    (( version >= 2505 ))
+    api=ndr
+    if (( version >= 2603 )); then api=sdr; fi
+    grep -nE '2603|2605' "$MOONRAY_SRC"/moonray/hydra/moonray_sdr_plugins/{UsdShaderApi.h,CMakeLists.txt,moonrayShaderDiscovery/discoveryPlugin.h}
+    for header in discoveryPlugin parserPlugin debugCodes; do
+        test -s "/usr/local/include/pxr/usd/$api/$header.h" || {
+            echo "Missing $api/$header.h"; exit 1;
+        }
+    done
+    CXX_ARGS+=("-DCMAKE_MODULE_PATH=${ASWF_INSTALL_PREFIX}/aswf/build-support/moonray51"
+               "-DMOONRAY_FIND_DIR=$MOONRAY_SRC/cmake_modules/cmake"
+               -DCMAKE_FIND_PACKAGE_TARGETS_GLOBAL=ON -DMOONRAY_USE_OPTIX=OFF)
+fi
 cmake -S "${MOONRAY_SRC}" -B "${MOONRAY_BUILD}" \
     ${CXX_ARGS[@]+"${CXX_ARGS[@]}"} \
     -DCMAKE_PREFIX_PATH="${ASWF_INSTALL_PREFIX}" \

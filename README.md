@@ -65,6 +65,9 @@ come from the profile. The [composer](tools/build.py) builds the selected stack
 and its runnable overlay. The implementation is in [repairs](repairs/),
 [delegates](delegates/) and [build support](build-support/).
 
+[MoonRay CPU companion profiles](profiles/moonray/README.md) cover CY2025
+through CY2027 separately from the annual defaults below.
+
 | Profile | ASWF base | Cycles | Cycles OSL / OpenVDB |
 | --- | --- | --- | --- |
 | [CY2023](profiles/cy2023.json) | `ci-moonray:2023.7` | v4.0.2 | OFF / ON |

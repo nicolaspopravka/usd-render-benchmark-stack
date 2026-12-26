@@ -1,0 +1,8 @@
+# The 2026.51.0 companion profiles use the existing annual compiler selection.
+ARG MOONRAY_TAG
+ARG MOONRAY_CANDIDATE=release
+COPY build_moonray.sh /usr/local/aswf/build_moonray.sh
+RUN test "$MOONRAY_TAG" = v2026.51.0 && \
+    bash /usr/local/aswf/build-support/run-build.sh /usr/local/aswf/build_moonray.sh && \
+    rm -rf /opt/build-moonray
+RUN dnf install -y xorg-x11-server-Xvfb xorg-x11-xauth && dnf clean all

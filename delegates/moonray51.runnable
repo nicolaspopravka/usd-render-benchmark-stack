@@ -1,0 +1,10 @@
+# Configure the installed prefix once. No runtime writes to /usr/local.
+ENV REZ_MOONRAY_ROOT=/usr/local \
+    RDL2_DSO_PATH=/usr/local/rdl2dso \
+    MOONRAY_CLASS_PATH=/usr/local/shader_json \
+    PXR_PLUGINPATH_NAME=/usr/local/plugin/pxr:${PXR_PLUGINPATH_NAME} \
+    ARRAS_SESSION_PATH=/usr/local/sessions \
+    PYTHONPATH=/usr/local/lib/python:/usr/local/python/lib/python${ASWF_PYTHON_MAJOR_MINOR_VERSION}:${PYTHONPATH}
+RUN sed -i 's|^omr_root=.*|omr_root="/usr/local"|' /usr/local/scripts/setup.sh && \
+    DEPS_PREFIX=/usr/local bash -c 'source /usr/local/scripts/setup.sh' && \
+    test -n "$(find /usr/local/shader_json -name '*.json' -size +0c -print -quit)"
