@@ -15,21 +15,22 @@ mkdir -p logs renderers/Moonray
         fi
     done
     rez --version
-    rez env moonray -- python3 -c 'import shutil; print(shutil.which("usdrecord"))'
-    rez env moonray -- python3 /tests/discovery.py
+    rez env moonray_stack -- python3 /tests/check_environment.py
+    rez env moonray_stack -- python3 /tests/discovery.py
     find "$MOONRAY_CLASS_PATH" -name '*.json' -size +0c | wc -l
 } 2>&1 | tee system.txt
 failed=0
 render() {
-    local name=$1 camera=$2 scene=$3 mode=$4 status=0
+    local name=$1 camera=$2 scene=$3 mode=$4 status=0 limit=1200
+    if [[ $scene == /tests/minimal.usda ]]; then limit=180; fi
     local log="logs/Moonray_$name.log" image="renderers/Moonray/$name.exr"
-    local -a cmd=(rez env moonray -- usdrecord --renderer Moonray --camera "$camera" --purposes render --imageWidth 512)
+    local -a cmd=(rez env moonray_stack -- usdrecord --renderer Moonray --camera "$camera" --purposes render --imageWidth 512)
     if [[ $mode == cpu ]]; then cmd+=(--disableGpu); fi
     cmd+=("$scene" "$image")
     printf 'Running: ' > "$log"
     printf '%q ' "${cmd[@]}" >> "$log"
     printf '\n' >> "$log"
-    /usr/bin/time -f 'Time: %E\nMemory: %M KB' timeout 1200 xvfb-run -a "${cmd[@]}" >> "$log" 2>&1 || status=$?
+    /usr/bin/time -f 'Time: %E\nMemory: %M KB' timeout "$limit" xvfb-run -a "${cmd[@]}" >> "$log" 2>&1 || status=$?
     echo "$status" > "$name.exit"
     if (( status )); then echo 'ERROR: usdrecord returned non-zero exit status' >> "$log"; fi
     echo "Exit status: $status" >> "$log"
@@ -44,6 +45,10 @@ render() {
 }
 render default /World/Camera /tests/minimal.usda default
 render minimal /World/Camera /tests/minimal.usda cpu
+if grep -q 'RezSetupFail' logs/Moonray_minimal.log; then
+    echo "Arras could not resolve the worker environment. Skipping both larger scenes." >&2
+    exit 1
+fi
 render McUsd /McUsd/Camera /assets/full_assets/McUsd/McUsd.usda cpu
 render chess_set main_cam /assets/full_assets/OpenChessSet/chess_set.usda cpu
 exit "$failed"

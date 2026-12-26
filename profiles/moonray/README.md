@@ -26,7 +26,9 @@ and build a profile without publishing images.
 The second command prints the local runnable image name. Mount the
 benchmark checkout as the working directory. For a run branch, use a
 Rez package that exposes the installed environment. The minimal package
-under tools/moonray/packages demonstrates this. Check that usdrecord
+under tools/moonray/packages demonstrates this. Use `rez env moonray_stack`.
+A package named `moonray` sets REZ_MOONRAY_VERSION and causes hdMoonray
+to request a separate Rez worker environment in this image. Check that usdrecord
 resolves to the stock executable. An existing Storm package can alias it
 to an EGL wrapper.
 
