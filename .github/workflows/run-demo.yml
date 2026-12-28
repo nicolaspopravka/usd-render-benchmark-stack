@@ -29,7 +29,7 @@ jobs:
         run: |
           git clone --depth 1 --branch "${{ inputs.run_branch }}" \
             https://github.com/nicolaspopravka/usd-render-benchmark.git run-branch
-          (cd run-branch && git submodule update --init --recursive)
+          (cd run-branch && git rev-parse HEAD && git submodule update --init --recursive)
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -51,7 +51,8 @@ jobs:
             -w /benchmark \
             "${{ inputs.runnable_image }}" bash -c '
               set -e
-              dnf install -y --disablerepo=cuda mesa-dri-drivers
+              rpm -qa | grep -Ei "^(mesa|llvm|libglvnd)" | sort
+              find /usr/local /usr/lib64 -name "*_dri.so" -o -name "libLLVM*.so*" -o -name "libGLX_mesa*" -o -name "libgallium*"
 
               LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a bash render_script.sh
             '
