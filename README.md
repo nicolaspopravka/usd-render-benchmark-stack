@@ -75,7 +75,9 @@ and its runnable overlay. The implementation is in [repairs](repairs/),
 `ci-moonray:2026.8` and `ci-moonray:2027.3` respectively. Both use the
 [OpenMoonRay fork](https://github.com/nicolaspopravka/openmoonray) at
 `v2026.51.0-usd26`, which combines the OpenUSD 26 shader discovery and
-renderer API updates with CMake alias and installation fixes.
+renderer API updates with CMake alias and installation fixes. Both candidate
+profiles also build upstream Cycles `main` with Epoxy and include Storm from
+the base image.
 
 ### Repairs
 

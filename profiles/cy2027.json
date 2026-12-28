@@ -4,12 +4,16 @@
   "cxx_conformance": true,
   "repairs": [
     "rez",
-    "git-lfs"
+    "git-lfs",
+    "epoxy"
   ],
   "delegates": {
     "moonray": {
       "MOONRAY_REPO_URL": "https://github.com/nicolaspopravka/openmoonray.git",
       "MOONRAY_TAG": "v2026.51.0-usd26"
+    },
+    "cycles": {
+      "CYCLES_TAG": "main"
     }
   }
 }

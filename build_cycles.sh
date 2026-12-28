@@ -27,6 +27,7 @@ fi
 
 (
   cd "$BUILD_ROOT/cycles"
+  git rev-parse HEAD
 
   # ASWF lacks NanoVDB/OIDN; use its dependencies instead of Blender precompiled libraries.
   cmake -B ./build \
