@@ -84,13 +84,11 @@ def build(path, push=False):
     if not ('/' in base and ('.' in first or ':' in first or first == 'localhost')):
         base = 'docker.io/' + (base if '/' in base else 'library/' + base)
     recipes = dockerfiles(profile)
-    revision = subprocess.check_output(
-        ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     suffix = f'{year}-{uuid.uuid4().hex[:12]}'
-    if year in (2026, 2027):
-        suffix = f'candidate-{year}-{revision[:12]}-{uuid.uuid4().hex[:8]}'
     pristine = f'ghcr.io/nicolaspopravka/usd-render-benchmark-stack:{suffix}'
     runnable = f'ghcr.io/nicolaspopravka/usd-render-benchmark:{suffix}'
+    revision = subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     delegate_args = []
     for inputs in profile.get('delegates', {}).values():
         for key, value in inputs.items():
