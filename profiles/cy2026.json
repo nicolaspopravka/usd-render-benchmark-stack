@@ -1,7 +1,21 @@
 {
   "year": 2026,
-  "base_image": "aswf/ci-vfxall:2026-clang20.8@sha256:681577d7cd4044990b1c87a23d9e8833001e872f098db6db712d1865cd5e2081",
+  "base_image": "aswf/ci-moonray:2026.9@sha256:afade74dd12e7336dbd3af7ef8bf53d88a0a868f6a341347bbc6e5c95a0ec47b",
+  "cxx_conformance": true,
   "repairs": [
-    "pythonpath"
-  ]
+    "rez",
+    "git-lfs",
+    "pythonpath",
+    "epoxy",
+    "hd-default-renderer"
+  ],
+  "delegates": {
+    "moonray": {
+      "MOONRAY_REPO_URL": "https://github.com/nicolaspopravka/openmoonray.git",
+      "MOONRAY_TAG": "v2026.51.0-usd26"
+    },
+    "cycles": {
+      "CYCLES_TAG": "main"
+    }
+  }
 }
