@@ -72,7 +72,7 @@ and its runnable overlay. The implementation is in [repairs](repairs/),
 | [CY2025](profiles/cy2025.json) | `ci-moonray:2025.10` | v4.5.0 | ON / ON |
 
 [CY2026](profiles/cy2026.json) and [CY2027](profiles/cy2027.json) select
-`ci-moonray:2026.8` and `ci-moonray:2027.3` respectively. Both use the
+`ci-moonray:2026.9` and `ci-moonray:2027.3` respectively. Both use the
 [OpenMoonRay fork](https://github.com/nicolaspopravka/openmoonray) at
 `v2026.51.0-usd26`, which combines the OpenUSD 26 shader discovery and
 renderer API updates with CMake alias and installation fixes. Both candidate

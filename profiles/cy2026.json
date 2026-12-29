@@ -1,6 +1,6 @@
 {
   "year": 2026,
-  "base_image": "aswf/ci-moonray:2026.8@sha256:0c66983d55f5b560d2e6abf880f7d6c14f6325e480ddb4c05b94ea4493e7b861",
+  "base_image": "aswf/ci-moonray:2026.9@sha256:afade74dd12e7336dbd3af7ef8bf53d88a0a868f6a341347bbc6e5c95a0ec47b",
   "cxx_conformance": true,
   "repairs": [
     "rez",
