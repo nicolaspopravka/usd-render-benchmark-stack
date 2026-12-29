@@ -6,7 +6,8 @@
     "rez",
     "git-lfs",
     "pythonpath",
-    "epoxy"
+    "epoxy",
+    "hd-default-renderer"
   ],
   "delegates": {
     "moonray": {

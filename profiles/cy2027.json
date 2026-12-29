@@ -1,11 +1,12 @@
 {
   "year": 2027,
-  "base_image": "aswf/ci-moonray:2027.3@sha256:4bdf571b520fc4f78c4a796297994220e5e0b7b18bbed766cde10180bc6c5e9c",
+  "base_image": "aswf/ci-moonray:2027.4@sha256:d513fd8206b0f4c958acc1eab63019507d941e7229c00690b3035dd202773c37",
   "cxx_conformance": true,
   "repairs": [
     "rez",
     "git-lfs",
-    "epoxy"
+    "epoxy",
+    "hd-default-renderer"
   ],
   "delegates": {
     "moonray": {
