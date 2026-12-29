@@ -60,25 +60,28 @@ reference for the commands below.
 ## Build framework
 
 [Profiles](profiles/) select the pinned ASWF base, repairs and delegates.
-OpenUSD and MoonRay versions come from the base; Cycles versions and options
-come from the profile. The [composer](tools/build.py) builds the selected stack
+OpenUSD comes from the base. MoonRay follows the base unless the profile
+sets `MOONRAY_TAG`. Cycles versions and options come from the profile. The [composer](tools/build.py) builds the selected stack
 and its runnable overlay. The implementation is in [repairs](repairs/),
 [delegates](delegates/) and [build support](build-support/).
 
-| Profile | ASWF base | Cycles | Cycles OSL / OpenVDB |
-| --- | --- | --- | --- |
-| [CY2023](profiles/cy2023.json) | `ci-moonray:2023.7` | v4.0.2 | OFF / ON |
-| [CY2024](profiles/cy2024.json) | `ci-moonray:2024.11` | v4.3.0 | ON / ON |
-| [CY2025](profiles/cy2025.json) | `ci-moonray:2025.10` | v4.5.0 | ON / ON |
+| Profile | ASWF base | MoonRay | Cycles | Cycles OSL / OpenVDB |
+| --- | --- | --- | --- | --- |
+| [CY2023](profiles/cy2023.json) | `ci-moonray:2023.8` | 3.6.0.1 | v4.0.2 | OFF / ON |
+| [CY2024](profiles/cy2024.json) | `ci-moonray:2024.12` | 3.6.0.1 | v4.3.0 | ON / ON |
+| [CY2025](profiles/cy2025.json) | `ci-moonray:2025.11` | 3.6.0.1 | v4.5.0 | ON / ON |
+| [CY2026](profiles/cy2026.json) | `ci-moonray:2026.9` | `v2026.51.0-usd26` | `main` | OFF / ON |
+| [CY2027](profiles/cy2027.json) | `ci-moonray:2027.4` | `v2026.51.0-usd26` | `main` | OFF / ON |
 
-The [CY2026](profiles/cy2026.json) and [CY2027](profiles/cy2027.json) profiles
-use released `ci-vfxall:2026-clang20.8` and `ci-vfxall:2027-clang22.3` bases
-with their supplied Storm delegates. They build no additional delegates.
-CY2026 selects the Python lookup repair; CY2027 needs no repair.
+CY2026 and CY2027 use an [OpenMoonRay fork](https://github.com/nicolaspopravka/openmoonray/tree/v2026.51.0-usd26)
+that combines the OpenUSD 26 shader discovery and renderer API updates with
+CMake alias and installation fixes.
 
-The October 27 bases supply the native CMake packages used by these profiles;
-the previous `usd-cmake` repair is no longer selected. The remaining additions
-provide runtime lookup, build prerequisites and renderer selection.
+The table shows the effective Cycles build settings. CY2023 disables OSL
+because the Clang finder in Cycles v4.0.2 does not support the image's shared
+Clang library layout. CY2026 and CY2027 request OSL, but Cycles disables it
+when configuring against external OpenUSD. See
+[benchmark #61](https://github.com/nicolaspopravka/usd-render-benchmark/issues/61).
 
 ### Repairs
 
@@ -89,14 +92,11 @@ the pinned images; remove a repair after checking the replacement base.
 | --- | --- | --- | --- |
 | [rez](repairs/rez.pristine) | Rez package environment | — | [ASWF PR #467](https://github.com/AcademySoftwareFoundation/aswf-docker/pull/467) |
 | [pythonpath](repairs/pythonpath.runnable) | OpenUSD Python module lookup | — | — |
-| [hd-default-renderer](repairs/hd-default-renderer.runnable) | CY2025 Storm/GL renderer selection | [#49](https://github.com/nicolaspopravka/usd-render-benchmark/issues/49) | [OpenUSD PR #4238](https://github.com/PixarAnimationStudios/OpenUSD/pull/4238) (USD-12684; not merged) |
+| [hd-default-renderer](repairs/hd-default-renderer.runnable) | CY2025–CY2027 Storm/GL renderer selection | [#49](https://github.com/nicolaspopravka/usd-render-benchmark/issues/49) | [OpenUSD PR #4238](https://github.com/PixarAnimationStudios/OpenUSD/pull/4238) (USD-12684; not merged) |
 | [git-lfs](repairs/git-lfs.pristine) | OpenMoonRay source checkout | — | — |
 | [epoxy](repairs/epoxy.pristine) | Cycles development dependency | — | — |
 
-CY2023 disables Cycles OSL because v4.0.2's Clang finder does not support the
-shared Clang library layout in this image. OpenVDB remains enabled. CY2024 and
-CY2025 use the builder's default OSL and OpenVDB settings, both enabled. Cycles
-sources are unmodified; no Clang finder patch is applied.
+Cycles sources are unmodified.
 
 ## Run a benchmark branch
 
